@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack Student - My Results</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <style>
+        /* ============================================
+           COPY THE ENTIRE <style> BLOCK FROM admin.html
+           ============================================ */
+        /* Same as admin.html styles (pasted here for completeness) */
+        :root {
+            --primary: #1e3a5f;
+            --primary-light: #2c5282;
+            --secondary: #f59e0b;
+            --secondary-light: #fbbf24;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #1a202c;
+            --text-light: #4a5568;
+            --text-muted: #718096;
+            --border: #e2e8f0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --font: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            --transition: 0.3s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .app-container { display: none; min-height: 100vh; }
+        .app-container.active { display: block; }
+        .top-nav {
+            background: #fff; padding: 14px 30px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 10px;
+        }
+        .nav-brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: var(--primary); }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; }
+        .nav-links button {
+            padding: 9px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+            background: transparent; color: var(--text-muted); transition: var(--transition); font-family: var(--font);
+        }
+        .nav-links button:hover { background: #f1f5f9; color: var(--primary); }
+        .nav-links button.active { background: var(--primary); color: #fff; }
+        .nav-user { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text-light); font-weight: 500; }
+        .user-badge {
+            width: 36px; height: 36px; border-radius: 50%; background: var(--secondary); color: #fff; display: flex;
+            align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
+        }
+        .main-content { padding: 30px; max-width: 1200px; margin: 0 auto; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 28px; }
+        .stat-card {
+            background: #fff; border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); text-align: center;
+            border-bottom: 4px solid var(--primary); transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+        .stat-icon { font-size: 32px; margin-bottom: 8px; }
+        .stat-value { font-size: 32px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+        .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        .stat-card.accent { border-bottom-color: var(--secondary); }
+        .stat-card.accent .stat-value { color: var(--secondary); }
+        .stat-card.success { border-bottom-color: var(--success); }
+        .stat-card.success .stat-value { color: var(--success); }
+        .stat-card.danger { border-bottom-color: var(--danger); }
+        .stat-card.danger .stat-value { color: var(--danger); }
+        .panel { background: #fff; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 22px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .panel-header h2 { font-size: 18px; color: var(--primary); font-weight: 700; }
+        .grade-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+        .grade-a { background: #d1fae5; color: #065f46; }
+        .grade-b { background: #dbeafe; color: #1e40af; }
+        .grade-c { background: #fef3c7; color: #92400e; }
+        .grade-d { background: #fed7aa; color: #9a3412; }
+        .grade-f { background: #fee2e2; color: #991b1b; }
+        .btn { display: inline-block; padding: 12px 22px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-size: 15px; font-weight: 600; transition: var(--transition); text-align: center; font-family: var(--font); letter-spacing: 0.3px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30,58,95,0.3); }
+        .btn-danger { background: #fee2e2; color: #991b1b; }
+        .btn-danger:hover { background: #fecaca; }
+        .btn-sm { padding: 7px 14px; font-size: 13px; }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 40%, #1a365d 100%); }
+        .login-card { background: #fff; border-radius: 20px; padding: 40px 35px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .login-logo { text-align: center; margin-bottom: 28px; }
+        .login-logo .icon { font-size: 50px; display: block; margin-bottom: 8px; }
+        .login-logo h1 { font-size: 28px; color: var(--primary); font-weight: 800; }
+        .login-logo p { color: var(--text-muted); font-size: 14px; }
+        .login-error { background: #fef2f2; color: #991b1b; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; display: none; border-left: 4px solid var(--danger); }
+        .login-error.show { display: block; animation: shake 0.4s ease; }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; font-size: 13px; color: var(--text-light); margin-bottom: 6px; }
+        .form-group input {
+            width: 100%; padding: 11px 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 15px;
+            transition: var(--transition); font-family: var(--font); background: #fafbfc;
+        }
+        .form-group input:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(44,82,130,0.1); background: #fff; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .toast {
+            position: fixed; bottom: 30px; right: 30px; background: #fff; border-radius: var(--radius-sm); padding: 16px 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15); z-index: 300; display: flex; align-items: center; gap: 10px; font-weight: 600;
+            font-size: 14px; transform: translateY(100px); opacity: 0; transition: var(--transition); border-left: 5px solid var(--success); max-width: 350px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-muted); }
+        .mt-10 { margin-top: 10px; }
+        .mb-20 { margin-bottom: 20px; }
+        .flex { display: flex; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-10 { gap: 10px; }
+        @media (max-width: 768px) {
+            .main-content { padding: 16px; }
+            .top-nav { padding: 10px 16px; flex-direction: column; align-items: stretch; text-align: center; }
+            .nav-links { justify-content: center; }
+            .nav-user { justify-content: center; }
+            .stats-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+            .stat-card { padding: 14px; }
+            .stat-value { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div class="login-container" id="loginScreen">
+    <div class="login-card">
+        <div class="login-logo">
+            <span class="icon">🎒</span>
+            <h1>EduTrack</h1>
+            <p>Student Portal</p>
+        </div>
+        <div class="login-error" id="loginError"></div>
+        <div class="form-group">
+            <label for="loginStudentId">Student ID</label>
+            <input type="text" id="loginStudentId" placeholder="e.g., S001">
+        </div>
+        <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Your password" onkeypress="if(event.key==='Enter')handleLogin()">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="handleLogin()">Login</button>
+        <p class="text-center text-muted mt-10" style="font-size:12px;">Use the credentials provided by your teacher.</p>
+    </div>
+</div>
+
+<!-- Student Dashboard -->
+<div class="app-container" id="appContainer">
+    <nav class="top-nav">
+        <div class="nav-brand"><span>🎓</span> EduTrack</div>
+        <div class="nav-links">
+            <button class="active" onclick="showDashboard()">🎒 My Dashboard</button>
+            <button onclick="window.print()">🖨️ Print</button>
+        </div>
+        <div class="nav-user">
+            <span id="navUserName">Student</span>
+            <div class="user-badge" id="navUserBadge">S</div>
+            <button class="btn btn-danger btn-sm" onclick="logout()">⎋ Logout</button>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <h2 style="font-size:24px;color:var(--primary);margin-bottom:6px;" id="studentWelcome">🎒 My Dashboard</h2>
+        <p class="text-muted mb-20">Your latest academic results (live updates).</p>
+        <div class="stats-grid" id="studentStats"></div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2>📊 My Scores</h2>
+                <span class="subtitle" id="studentAvgLabel">Overall Average: --</span>
+            </div>
+            <div id="studentScoreCards"></div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // Firebase configuration (already inserted)
+    const firebaseConfig = {
+        apiKey: "AIzaSyDrUTtLY2z2aj0c0tNF9TR06K86HwYl65k",
+        authDomain: "edutrack-1d323.firebaseapp.com",
+        projectId: "edutrack-1d323",
+        storageBucket: "edutrack-1d323.firebasestorage.app",
+        messagingSenderId: "245157520702",
+        appId: "1:245157520702:web:55f5178a36ee7d7530f86f",
+        measurementId: "G-9LGTSFBZLX"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ========== UTILITY (copy from admin, but only needed functions) ==========
+    function getGrade(score) {
+        if (score >= 90) return { grade: 'A+', label: 'Excellent', class: 'grade-a' };
+        if (score >= 80) return { grade: 'A', label: 'Very Good', class: 'grade-a' };
+        if (score >= 70) return { grade: 'B', label: 'Good', class: 'grade-b' };
+        if (score >= 60) return { grade: 'C', label: 'Average', class: 'grade-c' };
+        if (score >= 50) return { grade: 'D', label: 'Pass', class: 'grade-d' };
+        return { grade: 'F', label: 'Fail', class: 'grade-f' };
+    }
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast';
+        if (type === 'error') toast.classList.add('error');
+        if (type === 'warning') toast.classList.add('warning');
+        toast.classList.add('show');
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    // ========== LOGIN ==========
+    let currentStudent = null; // will hold student data after login
+    let studentScores = [];
+    let subjects = [];
+
+    async function handleLogin() {
+        const studentId = document.getElementById('loginStudentId').value.trim();
+        const password = document.getElementById('loginPassword').value.trim();
+        const errorEl = document.getElementById('loginError');
+        if (!studentId || !password) {
+            errorEl.textContent = 'Please enter both ID and password.';
+            errorEl.classList.add('show');
+            return;
+        }
+
+        try {
+            // Fetch student document by ID
+            const studentDoc = await db.collection('students').doc(studentId).get();
+            if (!studentDoc.exists) {
+                errorEl.textContent = 'Student ID not found.';
+                errorEl.classList.add('show');
+                return;
+            }
+            const studentData = studentDoc.data();
+            if (studentData.password !== password) {
+                errorEl.textContent = 'Incorrect password.';
+                errorEl.classList.add('show');
+                return;
+            }
+
+            // Success
+            errorEl.classList.remove('show');
+            currentStudent = { id: studentId, ...studentData };
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            document.getElementById('navUserName').textContent = currentStudent.name;
+            document.getElementById('navUserBadge').textContent = currentStudent.name.charAt(0).toUpperCase();
+            document.getElementById('studentWelcome').textContent = `🎒 ${currentStudent.name}'s Dashboard`;
+
+            // Set up real-time listeners for subjects and scores
+            setupStudentListeners();
+            showToast('Welcome, ' + currentStudent.name + '!');
+        } catch (error) {
+            console.error(error);
+            errorEl.textContent = 'Login error: ' + error.message;
+            errorEl.classList.add('show');
+        }
+    }
+
+    function logout() {
+        currentStudent = null;
+        studentScores = [];
+        subjects = [];
+        if (unsubScores) unsubScores();
+        if (unsubSubjects) unsubSubjects();
+        document.getElementById('appContainer').classList.remove('active');
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginStudentId').value = '';
+        document.getElementById('loginError').classList.remove('show');
+    }
+
+    // ========== REAL-TIME LISTENERS ==========
+    let unsubScores = null;
+    let unsubSubjects = null;
+
+    function setupStudentListeners() {
+        // Listen to scores for this student
+        unsubScores = db.collection('scores')
+            .where('studentId', '==', currentStudent.id)
+            .onSnapshot(snapshot => {
+                studentScores = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Also need subjects to map subject names
+                if (subjects.length > 0) {
+                    renderStudentDashboard();
+                }
+            });
+
+        // Listen to subjects (needed for names)
+        unsubSubjects = db.collection('subjects').onSnapshot(snapshot => {
+            subjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            if (studentScores.length > 0) {
+                renderStudentDashboard();
+            }
+        });
+    }
+
+    function renderStudentDashboard() {
+        if (!currentStudent) return;
+        const totalEntries = studentScores.length;
+        const avgScore = totalEntries > 0 ? Math.round(studentScores.reduce((sum, s) => sum + s.score, 0) / totalEntries) : 0;
+        const highestScore = totalEntries > 0 ? Math.max(...studentScores.map(s => s.score)) : 0;
+        const passCount = studentScores.filter(s => s.score >= 50).length;
+        const passRate = totalEntries > 0 ? Math.round((passCount / totalEntries) * 100) : 0;
+
+        document.getElementById('studentStats').innerHTML = `
+            <div class="stat-card"><div class="stat-icon">📝</div><div class="stat-value">${totalEntries}</div><div class="stat-label">Scores Entered</div></div>
+            <div class="stat-card accent"><div class="stat-icon">📊</div><div class="stat-value">${avgScore}%</div><div class="stat-label">Average</div></div>
+            <div class="stat-card success"><div class="stat-icon">🏆</div><div class="stat-value">${highestScore}%</div><div class="stat-label">Highest</div></div>
+            <div class="stat-card ${passRate >= 70 ? 'success' : passRate >= 50 ? 'accent' : 'danger'}"><div class="stat-icon">✅</div><div class="stat-value">${passRate}%</div><div class="stat-label">Pass Rate</div></div>
+        `;
+        document.getElementById('studentAvgLabel').textContent = `Overall Average: ${avgScore}%`;
+
+        const container = document.getElementById('studentScoreCards');
+        if (studentScores.length === 0) {
+            container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No scores have been entered for you yet.</p></div>`;
+            return;
+        }
+        let html = '<div class="score-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">';
+        studentScores.forEach(sc => {
+            const subject = subjects.find(s => s.id === sc.subjectId);
+            const gradeInfo = getGrade(sc.score);
+            html += `
+                <div class="score-card" style="background:#fafbfc;border-radius:8px;padding:18px;border:2px solid #e2e8f0;text-align:center;">
+                    <div style="font-weight:700;color:#1e3a5f;font-size:15px;margin-bottom:6px;">${subject ? subject.name : 'Unknown'}</div>
+                    <div style="font-size:36px;font-weight:800;color:#1a202c;">${sc.score}%</div>
+                    <span class="grade-badge ${gradeInfo.class}" style="margin-top:6px;display:inline-block;">${gradeInfo.grade} - ${gradeInfo.label}</span>
+                    <div style="font-size:12px;color:#718096;margin-top:5px;">${sc.term ? '📅 ' + sc.term : ''} ${sc.comment ? '| 💬 ' + sc.comment : ''}</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    // ========== INITIAL ==========
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('appContainer').classList.remove('active');
+</script>
+</body>
+</html>
